@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: grievanceiq-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FALLBACK_MODELS
+        value: openai/gpt-oss-20b,qwen/qwen3.8-27b
+      - key: DATABASE_URL
+        value: sqlite:///./grievanceiq.db
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app

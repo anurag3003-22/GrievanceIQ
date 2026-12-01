@@ -1,0 +1,20 @@
+# Secrets (commit .env.example only)
+.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+backend/.venv/
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Local databases (the backend auto-seeds on first start)
+*.db
+*.sqlite3
