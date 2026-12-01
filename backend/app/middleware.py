@@ -26,6 +26,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from typing import Deque, Dict, Iterable, Optional, Tuple
+from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -631,10 +632,18 @@ class OriginCheckMiddleware:
             await self.app(scope, receive, send)
             return
 
-        origin = Headers(scope=scope).get("origin")
+        headers = Headers(scope=scope)
+        origin = headers.get("origin")
         if origin:
             normalized = origin.strip().rstrip("/").lower()
-            if normalized == "null" or (not self.allow_any and normalized not in self.allowed_origins):
+            # Same-origin browser requests are always legitimate: the Origin
+            # host matches the already validated Host header.
+            origin_host = urlsplit(normalized).netloc
+            request_host = (headers.get("host") or "").strip().lower()
+            same_origin = bool(origin_host and request_host and origin_host == request_host)
+            if normalized == "null" or (
+                not same_origin and not self.allow_any and normalized not in self.allowed_origins
+            ):
                 logger.warning(
                     "origin rejected origin=%r path=%s method=%s client=%s",
                     normalized[:120],
