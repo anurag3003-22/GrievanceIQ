@@ -9,31 +9,47 @@ GrievanceIQ is a civic-intelligence platform built for **PromptWars** to help mu
 ```text
 GrievanceIQ/
 ├── .env.example
-├── start-grievanceiq.bat          # One-click Windows launcher
+├── .github/
+│   ├── workflows/ci.yml            # Lint, tests, build, dependency audit, secret guard
+│   └── dependabot.yml              # Weekly dependency updates
+├── SECURITY.md                     # Threat model, controls, deployment checklist
+├── render.yaml                     # Render Blueprint (rootDir: backend)
+├── start-grievanceiq.bat           # One-click Windows launcher
 ├── README.md
 ├── backend/
 │   ├── app/
 │   │   ├── ai/
-│   │   │   └── groq_service.py    # Groq LLM structured JSON analysis + honest fallback
+│   │   │   └── groq_service.py     # Groq LLM structured JSON analysis + honest fallback
 │   │   ├── api/
-│   │   │   └── routes.py          # FastAPI REST endpoints
+│   │   │   └── routes.py           # FastAPI REST endpoints
 │   │   ├── database/
-│   │   │   └── db.py              # SQLAlchemy SQLite engine & session
+│   │   │   └── db.py               # SQLAlchemy engine, sessions, SQLite safety pragmas
 │   │   ├── models/
-│   │   │   └── models.py          # Complaint, IssueCluster, RootCauseAnalysis, Intervention, InterventionEvent, MonitoringRecord
+│   │   │   └── models.py           # Complaint, IssueCluster, RootCauseAnalysis, Intervention, InterventionEvent, MonitoringRecord
 │   │   ├── schemas/
-│   │   │   └── schemas.py         # Pydantic v2 request/response & AI validation schemas
+│   │   │   └── schemas.py          # Pydantic v2 validation, enums, text hardening
 │   │   ├── services/
 │   │   │   ├── early_warning.py      # Deterministic repeat-failure risk index + explanations
 │   │   │   ├── priority_scoring.py   # Transparent 0-100 multi-factor priority score
 │   │   │   └── similarity_engine.py  # Semantic (all-MiniLM-L6-v2 / TF-IDF) + Haversine geo + category matcher
-│   │   ├── config.py
-│   │   └── main.py
+│   │   ├── api/
+│   │   │   ├── auth.py             # Optional JWT login + /api/auth/me
+│   │   │   └── routes.py           # Validated, documented REST endpoints
+│   │   ├── config.py               # Typed settings + fail-closed security defaults
+│   │   ├── middleware.py           # Headers, request IDs, tiered rate limits, body limit, JWT/API key, origin + method guards
+│   │   ├── security.py             # PBKDF2 password hashing + signed JWT helpers
+│   │   └── main.py                 # Middleware wiring, docs gating, startup checks
 │   ├── tests/
-│   │   └── test_api.py
-│   ├── render.yaml
+│   │   ├── test_api.py
+│   │   ├── test_auth.py            # Tokens, RBAC, login, origin/method/HTTPS guards
+│   │   ├── test_config.py          # Fail-closed configuration defaults
+│   │   └── test_security.py        # Headers, CORS, host validation, limits, validation
+│   ├── scripts/
+│   │   └── hash_password.py        # Generate AUTH_USERS entries safely
+│   ├── pyproject.toml              # Ruff, pytest, coverage, mypy configuration
 │   ├── requirements.txt
-│   └── seed.py                    # ~200 realistic synthetic Indian civic grievances & 12 clusters
+│   ├── requirements-dev.txt        # Ruff, mypy, pip-audit, pytest-cov
+│   └── seed.py                     # ~200 realistic synthetic Indian civic grievances & 12 clusters
 └── frontend/
     ├── src/
     │   ├── components/            # Badges, Toast notifications
@@ -66,6 +82,13 @@ GrievanceIQ/
 cp .env.example .env
 ```
 Edit `.env` and optionally add your `GROQ_API_KEY`. Never commit `.env` or expose `GROQ_API_KEY` in frontend code.
+
+The demo works with no configuration and stays open for judging. The
+`.env.example` also documents the production hardening switches: `API_KEY`
+(shared service key), `AUTH_ENABLED` + `JWT_SECRET` + `AUTH_USERS` (JWT login
+with admin/officer/viewer roles), `TRUSTED_HOSTS`, `CORS_ORIGINS`, `FORCE_HTTPS`,
+`RATE_LIMIT_*`, `MAX_REQUEST_BODY_BYTES`, and `ENABLE_DOCS`. See
+[SECURITY.md](SECURITY.md) for the full threat model and deployment checklist.
 
 ### Backend Setup
 ```bash
@@ -139,30 +162,133 @@ Interactive Swagger/OpenAPI docs are available at `http://localhost:8000/docs` w
 
 ---
 
+## 5.1 Security & Hardening
+
+Security was deliberately treated as a first-class feature rather than a demo
+afterthought. The full policy and deployment checklist live in
+[SECURITY.md](SECURITY.md); the controls in code are:
+
+- **Strict security headers** on every response: CSP, HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy`, Permissions-Policy, COOP/CORP,
+  `Cache-Control: no-store` for API data, and a non-revealing `Server` header.
+- **Request IDs + structured access logs** for every request; client-supplied
+  IDs are validated and unsafe values are replaced.
+- **Tiered rate limiting** per client (sliding window) with separate budgets for
+  reads (300/min), writes (60/min), and credential/AI endpoints (10/min), each
+  returning `429`, `Retry-After`, and `X-RateLimit-*` headers.
+- **1 MiB request-body limit** (`MAX_REQUEST_BODY_BYTES`) with `413` for
+  oversized or streamed payloads.
+- **JSON-only write requests**, which also blocks simple cross-site form posts.
+- **Browser-origin (CSRF) check** on unsafe methods: an `Origin` outside
+  `CORS_ORIGINS` is rejected with `403`; non-browser clients are unaffected.
+- **Dangerous-method guard** (`TRACE`, `TRACK`, `CONNECT`, WebDAV) and optional
+  HTTPS redirect (`FORCE_HTTPS`) behind a trusted proxy.
+- **Optional JWT + RBAC auth** for writes: `POST /api/auth/token` issues
+  short-lived HS256 tokens; `admin`/`officer` may write, `viewer` is read-only.
+  Passwords are stored as salted PBKDF2-SHA256 hashes (600k iterations), and
+  unknown usernames still run a dummy verification to prevent timing leaks.
+- **Optional API-key auth** for service-to-service writes via `X-API-Key`,
+  compared in constant time. Both modes are off by default so the judging demo
+  stays open.
+- **Trusted Host** validation and an explicit CORS allow-list (credentials off
+  by default, wildcard + credentials rejected in production).
+- **Fail-closed startup checks**: short API keys, missing JWT secrets/accounts,
+  and wildcard production CORS stop the server instead of silently weakening it.
+- **Input hardening**: Pydantic length/enum/coordinate/control-character
+  validation, path-ID allow-listing, escaped SQL `LIKE` search, and fully
+  parameterized SQLAlchemy queries.
+- **Evidence grounding** before persistence: invented complaint IDs are removed
+  and non-verbatim excerpts are replaced from the real record, with every change
+  disclosed in `analysis_limitations`.
+- **Frontend CSP and security headers** in `vercel.json` / `public/_headers`,
+  no `dangerouslySetInnerHTML`, `eval`, or token storage.
+- **CI security gates**: Ruff Bandit rules, `pip-audit`, `npm audit`, CodeQL,
+  and checks that `.env`, databases, Groq key material, or real password hashes
+  are never committed.
+
+---
+
 ## 6. Testing Instructions
 
 ```bash
 cd backend
 .venv\Scripts\python.exe -m pytest -v
 ```
-This runs 17 tests against an isolated temporary SQLite database, so the bundled demo database is never mutated. Coverage includes health checks, seeded counts, dashboard aggregations, complaint filters/search, complaint creation + similarity clustering, duplicate flagging, standalone anti-overmerge guardrails, root-cause analysis with evidence validation, invalid/duplicate/fabricated evidence filtering, verbatim excerpt grounding, all-invalid evidence fallback, intervention creation/status lifecycle, audit-history and field-verification endpoints, early-warning scoring/ordering/grounding/determinism, per-intervention monitoring scoping, automatic promotion of a genuinely new recurring pattern, and priority-score determinism.
+This runs **46 tests** against an isolated temporary SQLite database, so the bundled demo database is never mutated. Coverage includes health checks, seeded counts, dashboard aggregations, complaint filters/search, complaint creation + similarity clustering, duplicate flagging, standalone anti-overmerge guardrails, root-cause analysis with evidence validation, invalid/duplicate/fabricated evidence filtering, verbatim excerpt grounding, all-invalid evidence fallback, intervention creation/status lifecycle, audit-history and field-verification endpoints, early-warning scoring/ordering/grounding/determinism, per-intervention monitoring scoping, automatic promotion of a genuinely new recurring pattern, priority-score determinism, security configuration defaults (production docs, API-key length, JWT/RBAC requirements, CORS/host allow-lists, automatic Render hostname trust, Groq model dedupe), the security contract (headers, request IDs, CORS, trusted hosts, API-key auth, tiered rate limits, spoof-resistant forwarded-IP handling, body limits, JSON-only writes, SQL `LIKE` escaping, input validation), and the authentication layer (password hashing, token signing/tampering/expiry, login, `/api/auth/me`, RBAC, origin checks, method guard, and HTTPS redirect).
+
+Code quality and security tooling:
+
+```bash
+cd backend
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m ruff check app tests seed.py
+.venv\Scripts\python.exe -m ruff format --check app tests seed.py
+.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
+.venv\Scripts\python.exe -m pip-audit -r requirements.txt
+```
+
+The same checks run in GitHub Actions (`.github/workflows/ci.yml`) on every
+push and pull request, alongside a frontend typecheck/build and a guard that
+fails if `.env`, a database, or Groq key material is ever committed.
 
 ---
 
 ## 7. Deployment Instructions (Render + Vercel)
 
-### Backend on Render
+The repo ships with everything needed for a one-click Render Blueprint and a
+zero-config Vercel SPA build. Deploy the backend first, then point the frontend
+at it, then lock CORS to the final frontend origin.
+
+### Backend on Render (Blueprint)
 1. Push the repository to GitHub.
-2. Create a new **Web Service** on [Render](https://render.com) pointing to `GrievanceIQ/backend` (or use `backend/render.yaml`).
-3. Build command: `pip install -r requirements.txt`
-4. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-5. Set environment variables: `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-120b`, `GROQ_FALLBACK_MODELS=openai/gpt-oss-20b,qwen/qwen3.8-27b`, `CORS_ORIGINS=https://your-app.vercel.app`.
+2. In [Render](https://render.com), choose **New → Blueprint** and select this
+   repository. The root [`render.yaml`](render.yaml) sets `rootDir: backend`,
+   the build/start commands, the `/api/health` health check, and non-secret
+   environment variables automatically.
+3. In the Render dashboard, set:
+   - `GROQ_API_KEY` — optional; leave empty for deterministic fallback mode.
+   - `CORS_ORIGINS` — the exact frontend origin, e.g.
+     `https://grievanceiq.vercel.app` (comma-separated, no trailing slash).
+   - `API_KEY` — optional; set a 16+ character random value to require
+     `X-API-Key` on writes. Leave unset for the open judging demo.
+   - **Or** full JWT auth: set `AUTH_ENABLED=true`, a random `JWT_SECRET`
+     (32+ chars), and `AUTH_USERS` generated with
+     `python scripts/hash_password.py --username admin --role admin --password`
+     (join multiple entries with `;`). `FORCE_HTTPS=true` is already set in
+     `render.yaml` for Render's TLS-terminating proxy.
+4. Deploy and confirm `https://<service>.onrender.com/api/health` returns
+   `200` with `"database_connected": true`.
+
+> **Free-plan storage:** Render's free plan uses ephemeral disk. The demo is
+> re-seeded on every deploy, so complaints/actions added by judges disappear on
+> redeploy. On a paid plan, attach a disk and set
+> `DATABASE_URL=sqlite:////var/data/grievanceiq.db` (see the commented block in
+> `render.yaml`), or switch to PostgreSQL.
 
 ### Frontend on Vercel
-1. Import the repository in [Vercel](https://vercel.com) with Root Directory set to `GrievanceIQ/frontend`.
-2. Framework Preset: **Vite** (`frontend/vercel.json` is pre-configured for SPA routing).
-3. Add Environment Variable: `VITE_API_BASE_URL=https://your-render-backend.onrender.com`.
+1. Import the repository in [Vercel](https://vercel.com).
+2. **Root Directory**: `frontend`. Framework preset: **Vite** (auto-detected;
+   `frontend/vercel.json` also declares it and handles SPA routing).
+3. Environment variable (Production and Preview):
+   `VITE_API_BASE_URL=https://<your-service>.onrender.com`
 4. Deploy.
+5. Copy the final production URL back into the Render service's
+   `CORS_ORIGINS` and redeploy the backend if the origin changed.
+
+### Post-deploy checklist
+- [ ] `GET /api/health` on Render returns `200` and `database_connected: true`.
+- [ ] The Vercel page loads with no console CSP errors.
+- [ ] Submitting a complaint from the deployed UI succeeds (check the Network
+      tab for a `201` from the Render origin).
+- [ ] CSP `connect-src` in `frontend/vercel.json` and
+      `frontend/public/_headers` includes your API host. The default allows
+      `https://*.onrender.com`; update it if you host the API elsewhere.
+- [ ] `/docs` is disabled on the public API (production default).
+- [ ] Optional: set `API_KEY` (or enable JWT) and verify an unauthenticated
+      write returns `401`; with JWT, verify `POST /api/auth/token` then
+      `GET /api/auth/me` succeed and a `viewer` token gets `403` on writes.
+- [ ] Confirm a write with `Origin: https://evil.example` returns `403`.
+- [ ] Rotate `GROQ_API_KEY`, `API_KEY`, and `JWT_SECRET` after the demo if shared.
 
 ---
 
@@ -203,7 +329,7 @@ This runs 17 tests against an isolated temporary SQLite database, so the bundled
 - **Simulated Monitoring Baselines**: Pre-seeded pre/post-intervention time series are synthetic demonstration data (`is_simulated=True`) and do not represent causal proof of intervention effectiveness. New interventions record actual measured baselines only; post-intervention data must accumulate over time.
 - **Physical Verification Required**: AI-generated root causes are analytical hypotheses and must be verified on-site by municipal engineers. Evidence validation confirms that a cited complaint ID exists in the cluster and that the excerpt is verbatim record text; it cannot confirm that the AI interpretation or the hypothesis itself is correct.
 - **Risk Index Is a Heuristic**: The early-warning score weights observable complaint signals, including the existing priority score. It prioritises inspection; it does not predict future complaints or prove causation, and it is not an official municipal assessment.
-- **Action Verification Is Self-Reported**: Verification events record the named officer and outcome supplied through the API. There is no authentication, so treat this as an audit trail for the demo, not an authoritative sign-off.
+- **Action Verification Is Self-Reported**: Verification events record the named officer and outcome supplied through the API. In the default open demo there is no authentication, so treat this as an audit trail for the demo, not an authoritative sign-off. Enabling JWT auth at least attributes writes to an authenticated account, but the outcome itself is still operator-reported.
 - **Heuristic Cluster Promotion**: Auto-created clusters are decision support, not official categorization. They require administrator review and can be reassigned via the complaint update API.
-- **No Authentication**: The demo API is intentionally open for judging. Add authentication and role-based authorization before any production deployment.
+- **Optional, Demo-Grade Authentication**: The public demo is intentionally open for judging. Production deployments can set `API_KEY` (a shared service secret) or enable the built-in JWT + RBAC mode with environment-provisioned accounts. The JWT mode covers admin/officer/viewer roles and short-lived tokens, but it is not a full identity system: there is no MFA, password reset, self-service registration, token revocation list, or per-department scope. Use an OIDC/SSO provider with centralized audit before handling real citizen data at scale. The in-memory rate limiter should also move to Redis or a platform WAF when running more than one instance.
 - **Groq Model Catalogue Changes**: Groq periodically retires model IDs. Set `GROQ_MODEL` / `GROQ_FALLBACK_MODELS` to models available to your account; the UI will honestly report fallback mode if none are reachable.

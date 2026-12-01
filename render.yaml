@@ -1,0 +1,81 @@
+services:
+  - type: web
+    name: grievanceiq-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ENABLE_DOCS
+        value: "false"
+      - key: AUTO_SEED
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FALLBACK_MODELS
+        value: openai/gpt-oss-20b,qwen/qwen3.8-27b
+      - key: DATABASE_URL
+        value: sqlite:///./grievanceiq.db
+      # Replace with the exact Vercel production origin after the first deploy.
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app
+      - key: CORS_ALLOW_CREDENTIALS
+        value: "false"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      # The service's own onrender.com hostname is added automatically from
+      # RENDER_EXTERNAL_HOSTNAME; localhost keeps Render's health check working.
+      - key: TRUSTED_HOSTS
+        value: "grievanceiq-api.onrender.com,*.onrender.com,*.vercel.app,localhost,127.0.0.1"
+      - key: ORIGIN_CHECK_ENABLED
+        value: "true"
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_REQUESTS
+        value: "300"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_WRITE_REQUESTS
+        value: "60"
+      - key: RATE_LIMIT_WRITE_WINDOW_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_SENSITIVE_REQUESTS
+        value: "10"
+      - key: RATE_LIMIT_SENSITIVE_WINDOW_SECONDS
+        value: "60"
+      - key: MAX_REQUEST_BODY_BYTES
+        value: "1048576"
+      # Optional: require X-API-Key on POST/PUT/PATCH/DELETE.
+      # Leave unset for the open judging demo. Add the value in the Render
+      # dashboard (or use "sync: false" and paste it there) to enable.
+      - key: API_KEY
+        sync: false
+      # Optional: full JWT + RBAC mode instead of (or alongside) an API key.
+      # Generate JWT_SECRET with `python -c "import secrets; print(secrets.token_urlsafe(48))"`
+      # and AUTH_USERS with `python scripts/hash_password.py ...` (see .env.example).
+      # Keep AUTH_ENABLED=false for the public demo.
+      - key: AUTH_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: AUTH_USERS
+        sync: false
+      - key: ACCESS_TOKEN_MINUTES
+        value: "60"
+    # The free plan has ephemeral storage: the demo is re-seeded on each deploy,
+    # so new complaints/actions added by judges are lost on redeploy. On a paid
+    # plan, attach a persistent disk and point DATABASE_URL at it:
+    # disk:
+    #   name: grievanceiq-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    #   # DATABASE_URL: sqlite:////var/data/grievanceiq.db

@@ -3,6 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      name="description"
+      content="GrievanceIQ turns isolated civic complaints into evidence-grounded root causes, early warnings, and tracked preventive actions."
+    />
     <title>GrievanceIQ — Civic Root-Cause Intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +20,15 @@
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
     <div id="root"></div>
+    <noscript>
+      <div style="max-width: 48rem; margin: 4rem auto; padding: 1.5rem; font-family: system-ui, sans-serif">
+        <h1>GrievanceIQ requires JavaScript</h1>
+        <p>
+          This dashboard is an interactive civic-intelligence application. Please enable
+          JavaScript, or contact your municipal administrator for an accessible report.
+        </p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -79,8 +79,7 @@ def test_complaint_filters_and_search():
 
         search = c.get("/api/complaints?search=Indiranagar").json()
         assert search and all(
-            "indiranagar" in (c["ward"] + c["title"] + c["description"] + c["id"]).lower()
-            for c in search
+            "indiranagar" in (c["ward"] + c["title"] + c["description"] + c["id"]).lower() for c in search
         )
 
 
@@ -222,8 +221,7 @@ def test_new_recurring_pattern_creates_cluster():
             "severity": "High",
         }
         responses = [
-            c.post("/api/complaints", json=dict(base, title=f"{base['title']} ({i + 1})")).json()
-            for i in range(3)
+            c.post("/api/complaints", json=dict(base, title=f"{base['title']} ({i + 1})")).json() for i in range(3)
         ]
 
         # A single duplicate does not create a cluster; three reports do.
@@ -236,9 +234,7 @@ def test_new_recurring_pattern_creates_cluster():
         detail = c.get(f"/api/clusters/{new_id}").json()
         assert detail["is_demo"] is False
         assert detail["total_complaints"] == 3
-        assert {c["id"] for c in detail["complaints"]} >= {
-            r["complaint"]["id"] for r in responses
-        }
+        assert {c["id"] for c in detail["complaints"]} >= {r["complaint"]["id"] for r in responses}
         assert detail["priority_score"] > 0
         assert len(c.get("/api/clusters").json()) == len(before_ids) + 1
 
@@ -250,14 +246,10 @@ def test_early_warnings_are_explained_and_grounded():
         body = resp.json()
         warnings = body["warnings"]
         assert len(warnings) >= 10
-        assert [w["risk_score"] for w in warnings] == sorted(
-            [w["risk_score"] for w in warnings], reverse=True
-        )
+        assert [w["risk_score"] for w in warnings] == sorted([w["risk_score"] for w in warnings], reverse=True)
         summary = body["summary"]
         assert summary["total"] == len(warnings)
-        assert summary["critical"] + summary["high"] + summary["medium"] + summary["low"] == len(
-            warnings
-        )
+        assert summary["critical"] + summary["high"] + summary["medium"] + summary["low"] == len(warnings)
 
         top = warnings[0]
         assert 0 <= top["risk_score"] <= 100
@@ -438,9 +430,7 @@ def test_valid_ai_evidence_is_preserved(monkeypatch):
         assert analysis["evidence"][0]["complaint_id"] == comp["id"]
         assert analysis["evidence"][0]["excerpt"] == excerpt
         assert analysis["evidence"][0]["excerpt_verified"] is True
-        assert analysis["evidence_validation_note"].startswith(
-            "All cited complaint IDs verified"
-        )
+        assert analysis["evidence_validation_note"].startswith("All cited complaint IDs verified")
         assert "replaced" not in analysis["analysis_limitations"].lower()
 
 
@@ -498,17 +488,12 @@ def test_early_warning_rules_are_deterministic_and_transparent():
             if metrics["unresolved_complaints"] > 0:
                 assert "Unresolved backlog" in labels
             # The score is exactly the sum of its disclosed components.
-            assert abs(
-                sum(reason["points"] for reason in warning["reasons"])
-                - warning["risk_score"]
-            ) <= 1.0
+            assert abs(sum(reason["points"] for reason in warning["reasons"]) - warning["risk_score"]) <= 1.0
 
         top = first[0]
         top_labels = {reason["label"] for reason in top["reasons"]}
         assert "Existing priority score" in top_labels
-        priority_reason = next(
-            reason for reason in top["reasons"] if reason["label"] == "Existing priority score"
-        )
+        priority_reason = next(reason for reason in top["reasons"] if reason["label"] == "Existing priority score")
         assert "not a prediction" in priority_reason["detail"].lower()
 
 

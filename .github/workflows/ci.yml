@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, tests, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Compile check
+        run: python -m compileall -q app scripts seed.py
+
+      - name: Lint (ruff)
+        run: ruff check app tests scripts seed.py
+
+      - name: Format check (ruff)
+        run: ruff format --check app tests scripts seed.py
+
+      - name: Test suite with coverage
+        run: pytest -q --cov=app --cov-report=term-missing
+
+      - name: Dependency vulnerability audit
+        continue-on-error: true
+        run: pip-audit -r requirements.txt
+
+  frontend:
+    name: Frontend (typecheck, build, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Dependency vulnerability audit
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    name: Secret and repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail if .env or a database is tracked
+        run: |
+          set -euo pipefail
+          for path in .env backend/grievanceiq.db frontend/.env; do
+            if git ls-files --error-unmatch "$path" >/dev/null 2>&1; then
+              echo "::error::$path must never be committed"
+              exit 1
+            fi
+          done
+
+      - name: Fail on obvious Groq key material
+        run: |
+          set -euo pipefail
+          if git grep -nE 'gsk_[A-Za-z0-9]{20,}' -- . ':!*.example' ':!*.md'; then
+            echo "::error::A Groq API key appears to be committed"
+            exit 1
+          fi
+          echo "No committed Groq key material found."
+
+      - name: Fail on committed account password hashes
+        run: |
+          set -euo pipefail
+          if git grep -nE 'pbkdf2_sha256\$[0-9]{6,}\$[A-Za-z0-9_-]{10,}\$[A-Za-z0-9_-]{20,}' \
+            -- . ':!*.example' ':!*.md' ':!backend/tests/*'; then
+            echo "::error::A real AUTH_USERS password hash appears to be committed"
+            exit 1
+          fi
+          echo "No committed password hashes found."

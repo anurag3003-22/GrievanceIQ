@@ -1,5 +1,15 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import relationship
 
 from app.database.db import Base
@@ -108,9 +118,7 @@ class InterventionEvent(Base):
     __tablename__ = "intervention_events"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    intervention_id = Column(
-        String(32), ForeignKey("interventions.id", ondelete="CASCADE"), nullable=False, index=True
-    )
+    intervention_id = Column(String(32), ForeignKey("interventions.id", ondelete="CASCADE"), nullable=False, index=True)
     event_type = Column(String(64), nullable=False)
     from_status = Column(String(64), nullable=True)
     to_status = Column(String(64), nullable=True)

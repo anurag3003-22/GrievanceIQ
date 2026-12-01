@@ -42,11 +42,26 @@ CLUSTER_BLUEPRINTS = [
         "count": 18,
         "severities": ["Critical", "High", "High", "Medium"],
         "templates": [
-            ("Deep pothole near CMH Road junction causing two-wheeler skids", "A 3-foot wide crater has formed near the bus stop; temporary gravel fill washed out within 48 hours."),
-            ("Repeated asphalt peeling along 100 Feet Road service lane", "Resurfaced patch from last month has broken apart again, exposing loose aggregate and rebar."),
-            ("Severe road cave-in near Indiranagar Metro pillar 14", "Heavy vehicles are forced to swerve into oncoming lane due to sunken carriageway patch."),
-            ("Water-filled craters outside 12th Main commercial stretch", "Commuters cannot judge depth of potholes after light rain; two minor accidents reported this week."),
-            ("Reopened: Patchwork failed again near 100 Feet Road signal", "Previously marked resolved two weeks ago, but the cold-mix patch disintegrated after BMTC bus movement."),
+            (
+                "Deep pothole near CMH Road junction causing two-wheeler skids",
+                "A 3-foot wide crater has formed near the bus stop; temporary gravel fill washed out within 48 hours.",
+            ),
+            (
+                "Repeated asphalt peeling along 100 Feet Road service lane",
+                "Resurfaced patch from last month has broken apart again, exposing loose aggregate and rebar.",
+            ),
+            (
+                "Severe road cave-in near Indiranagar Metro pillar 14",
+                "Heavy vehicles are forced to swerve into oncoming lane due to sunken carriageway patch.",
+            ),
+            (
+                "Water-filled craters outside 12th Main commercial stretch",
+                "Commuters cannot judge depth of potholes after light rain; two minor accidents reported this week.",
+            ),
+            (
+                "Reopened: Patchwork failed again near 100 Feet Road signal",
+                "Previously marked resolved two weeks ago, but the cold-mix patch disintegrated after BMTC bus movement.",
+            ),
         ],
         "intervention": {
             "id": "INT-001",
@@ -73,10 +88,22 @@ CLUSTER_BLUEPRINTS = [
         "count": 16,
         "severities": ["Critical", "Critical", "High", "High"],
         "templates": [
-            ("Knee-deep waterlogging blocking BTM 2nd Stage main cross", "Even 20 minutes of rain floods the entire intersection; stormwater inlets appear completely choked."),
-            ("Stormwater drain backflow flooding residential basements", "Dirty drain water is backing up into ground-floor parking along 16th Main BTM Layout."),
-            ("Blocked culvert near Udupi Garden signal causing traffic gridlock", "Silt and plastic debris have clogged the box drain mouth, leaving stagnant water for 3 days."),
-            ("Overflowing roadside drain emitting foul stench", "Desilting was reportedly done last quarter but drain overflows during peak evening discharge."),
+            (
+                "Knee-deep waterlogging blocking BTM 2nd Stage main cross",
+                "Even 20 minutes of rain floods the entire intersection; stormwater inlets appear completely choked.",
+            ),
+            (
+                "Stormwater drain backflow flooding residential basements",
+                "Dirty drain water is backing up into ground-floor parking along 16th Main BTM Layout.",
+            ),
+            (
+                "Blocked culvert near Udupi Garden signal causing traffic gridlock",
+                "Silt and plastic debris have clogged the box drain mouth, leaving stagnant water for 3 days.",
+            ),
+            (
+                "Overflowing roadside drain emitting foul stench",
+                "Desilting was reportedly done last quarter but drain overflows during peak evening discharge.",
+            ),
         ],
         "intervention": {
             "id": "INT-002",
@@ -103,10 +130,22 @@ CLUSTER_BLUEPRINTS = [
         "count": 15,
         "severities": ["Critical", "High", "High", "Medium"],
         "templates": [
-            ("Turbid foul-smelling tap water supplied in 4th Block", "Morning water supply has a yellowish tint and sewage-like odor for the past 4 supply cycles."),
-            ("Severely low water pressure in 8th Main Koramangala", "Overhead sumps are not filling even after 3 hours of scheduled municipal supply."),
-            ("Suspected pipeline leak mixing with adjacent sewer line", "Residents report gastrointestinal discomfort; water turns cloudy immediately when supply starts."),
-            ("Reopened: Water contamination returned after valve flushing", "Issue subsided for 5 days after previous complaint closure but murky water resumed this morning."),
+            (
+                "Turbid foul-smelling tap water supplied in 4th Block",
+                "Morning water supply has a yellowish tint and sewage-like odor for the past 4 supply cycles.",
+            ),
+            (
+                "Severely low water pressure in 8th Main Koramangala",
+                "Overhead sumps are not filling even after 3 hours of scheduled municipal supply.",
+            ),
+            (
+                "Suspected pipeline leak mixing with adjacent sewer line",
+                "Residents report gastrointestinal discomfort; water turns cloudy immediately when supply starts.",
+            ),
+            (
+                "Reopened: Water contamination returned after valve flushing",
+                "Issue subsided for 5 days after previous complaint closure but murky water resumed this morning.",
+            ),
         ],
         "intervention": {
             "id": "INT-003",
@@ -133,9 +172,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 14,
         "severities": ["High", "High", "Medium", "Medium"],
         "templates": [
-            ("Overflowing community waste dump near ITPL backgate", "Garbage spills onto half the carriageway; stray dogs and cattle scatter waste every morning."),
-            ("Missed door-to-door auto-tipper collection for 4 days", "Commercial eateries and apartments are dumping mixed waste at the corner secondary point."),
-            ("Leachate runoff and unbearable odor near Pattandur Agrahara", "Rotting organic waste pile has not been cleared since Tuesday; pedestrians forced onto road."),
+            (
+                "Overflowing community waste dump near ITPL backgate",
+                "Garbage spills onto half the carriageway; stray dogs and cattle scatter waste every morning.",
+            ),
+            (
+                "Missed door-to-door auto-tipper collection for 4 days",
+                "Commercial eateries and apartments are dumping mixed waste at the corner secondary point.",
+            ),
+            (
+                "Leachate runoff and unbearable odor near Pattandur Agrahara",
+                "Rotting organic waste pile has not been cleared since Tuesday; pedestrians forced onto road.",
+            ),
         ],
         "intervention": {
             "id": "INT-004",
@@ -162,9 +210,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 14,
         "severities": ["High", "High", "Medium", "Low"],
         "templates": [
-            ("12 consecutive LED streetlights non-functional on 27th Main", "Entire 500m stretch from 19th Cross to Agara side is pitch dark after 6:30 PM."),
-            ("Streetlight poles flickering and tripping every evening", "Timer box near sector 2 park sparks during drizzle and shuts off the entire row."),
-            ("Safety hazard for pedestrians due to dark bus bay", "Women commuters and evening walkers face safety risks; individual lamp replacements didn't hold."),
+            (
+                "12 consecutive LED streetlights non-functional on 27th Main",
+                "Entire 500m stretch from 19th Cross to Agara side is pitch dark after 6:30 PM.",
+            ),
+            (
+                "Streetlight poles flickering and tripping every evening",
+                "Timer box near sector 2 park sparks during drizzle and shuts off the entire row.",
+            ),
+            (
+                "Safety hazard for pedestrians due to dark bus bay",
+                "Women commuters and evening walkers face safety risks; individual lamp replacements didn't hold.",
+            ),
         ],
         "intervention": {
             "id": "INT-005",
@@ -191,9 +248,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 12,
         "severities": ["High", "Medium", "Medium", "Low"],
         "templates": [
-            ("Missing concrete slabs over pedestrian drain near shopping complex", "Elderly shoppers risk falling into 3-foot open utility trench on 11th Main."),
-            ("Uneven uprooted paver blocks forcing pedestrians onto main road", "Recent telecom trenching left footpath slabs broken and stacked on the curb."),
-            ("Damaged pedestrian railing and collapsed curb stone", "Two-wheelers are riding onto the broken sidewalk to bypass signal traffic."),
+            (
+                "Missing concrete slabs over pedestrian drain near shopping complex",
+                "Elderly shoppers risk falling into 3-foot open utility trench on 11th Main.",
+            ),
+            (
+                "Uneven uprooted paver blocks forcing pedestrians onto main road",
+                "Recent telecom trenching left footpath slabs broken and stacked on the curb.",
+            ),
+            (
+                "Damaged pedestrian railing and collapsed curb stone",
+                "Two-wheelers are riding onto the broken sidewalk to bypass signal traffic.",
+            ),
         ],
     },
     {
@@ -207,9 +273,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 13,
         "severities": ["Critical", "High", "High", "Medium"],
         "templates": [
-            ("Manhole overflowing with raw sewage near 8th Cross market", "Sewage has been spilling onto the vegetable market lane every morning between 7 AM and 10 AM."),
-            ("Blocked underground sanitary line causing household backflow", "Multiple ground-floor homes report bathroom drains backing up simultaneously."),
-            ("Reopened: Sewer cleared last week but overflowed again today", "Temporary rod clearing did not remove root intrusion; manhole lid is dislodged again."),
+            (
+                "Manhole overflowing with raw sewage near 8th Cross market",
+                "Sewage has been spilling onto the vegetable market lane every morning between 7 AM and 10 AM.",
+            ),
+            (
+                "Blocked underground sanitary line causing household backflow",
+                "Multiple ground-floor homes report bathroom drains backing up simultaneously.",
+            ),
+            (
+                "Reopened: Sewer cleared last week but overflowed again today",
+                "Temporary rod clearing did not remove root intrusion; manhole lid is dislodged again.",
+            ),
         ],
         "intervention": {
             "id": "INT-006",
@@ -236,9 +311,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 15,
         "severities": ["Critical", "High", "High", "Medium"],
         "templates": [
-            ("Deep wheel ruts and loose gravel near Marathahalli bridge ramp", "Heavy IT corridor buses and trucks have created 6-inch ruts causing severe braking skids."),
-            ("Unrepaired pipeline trench cut across Outer Ring Road service lane", "Utility agency dug a 2-foot trench 3 weeks ago and left loose mud uncompacted."),
-            ("Heavy PM10 dust cloud from broken road edges", "Shopkeepers and school children report breathing distress due to pulverized asphalt dust."),
+            (
+                "Deep wheel ruts and loose gravel near Marathahalli bridge ramp",
+                "Heavy IT corridor buses and trucks have created 6-inch ruts causing severe braking skids.",
+            ),
+            (
+                "Unrepaired pipeline trench cut across Outer Ring Road service lane",
+                "Utility agency dug a 2-foot trench 3 weeks ago and left loose mud uncompacted.",
+            ),
+            (
+                "Heavy PM10 dust cloud from broken road edges",
+                "Shopkeepers and school children report breathing distress due to pulverized asphalt dust.",
+            ),
         ],
     },
     {
@@ -252,9 +336,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 12,
         "severities": ["High", "Medium", "Medium", "Low"],
         "templates": [
-            ("Water supply skipped for third consecutive scheduled day in Sector A", "Residents forced to order private water tankers at high cost without prior notice."),
-            ("Leaking sluice valve wasting thousands of liters near Mother Dairy", "Valve chamber floods the street while tail-end houses receive zero pressure."),
-            ("Air-lock and erratic timing in morning municipal water release", "Water arrives for barely 20 minutes at unpredictable hours."),
+            (
+                "Water supply skipped for third consecutive scheduled day in Sector A",
+                "Residents forced to order private water tankers at high cost without prior notice.",
+            ),
+            (
+                "Leaking sluice valve wasting thousands of liters near Mother Dairy",
+                "Valve chamber floods the street while tail-end houses receive zero pressure.",
+            ),
+            (
+                "Air-lock and erratic timing in morning municipal water release",
+                "Water arrives for barely 20 minutes at unpredictable hours.",
+            ),
         ],
         "intervention": {
             "id": "INT-007",
@@ -281,9 +374,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 11,
         "severities": ["Medium", "Medium", "High", "Low"],
         "templates": [
-            ("High-mast junction light out at Navrang Circle approach", "Pedestrian crosswalk is barely visible to turning traffic after dusk."),
-            ("Park perimeter streetlights dead for 3 weeks", "Senior citizens unable to use walking track after 6 PM due to complete darkness."),
-            ("Exposed junction box wires on bent streetlight pole", "Pole base cover is missing with live taped wires accessible at child height."),
+            (
+                "High-mast junction light out at Navrang Circle approach",
+                "Pedestrian crosswalk is barely visible to turning traffic after dusk.",
+            ),
+            (
+                "Park perimeter streetlights dead for 3 weeks",
+                "Senior citizens unable to use walking track after 6 PM due to complete darkness.",
+            ),
+            (
+                "Exposed junction box wires on bent streetlight pole",
+                "Pole base cover is missing with live taped wires accessible at child height.",
+            ),
         ],
     },
     {
@@ -297,9 +399,18 @@ CLUSTER_BLUEPRINTS = [
         "count": 12,
         "severities": ["High", "Medium", "Medium", "Low"],
         "templates": [
-            ("Dumped C&D debris blocking stormwater shoulder on 80 Ft Road", "Night-time tippers are unloading rubble beside the park wall every weekend."),
-            ("Rotting market waste uncollected near Katriguppe corner", "Foul smell and flies affecting nearby clinic and residences."),
-            ("Broken public twin-bins never replaced after damage", "Waste is piled directly on the pavement around the rusted bin stand."),
+            (
+                "Dumped C&D debris blocking stormwater shoulder on 80 Ft Road",
+                "Night-time tippers are unloading rubble beside the park wall every weekend.",
+            ),
+            (
+                "Rotting market waste uncollected near Katriguppe corner",
+                "Foul smell and flies affecting nearby clinic and residences.",
+            ),
+            (
+                "Broken public twin-bins never replaced after damage",
+                "Waste is piled directly on the pavement around the rusted bin stand.",
+            ),
         ],
     },
     {
@@ -313,20 +424,54 @@ CLUSTER_BLUEPRINTS = [
         "count": 11,
         "severities": ["Medium", "High", "Low", "Medium"],
         "templates": [
-            ("Collapsed tin roof on bus shelter risking commuter injury", "Rusted shelter roof sheet hangs loose over waiting passengers during wind gusts."),
-            ("Faded zebra crossing and missing school-zone warning board", "Vehicles speed past school gate without slowing; painted markings completely worn off."),
-            ("Broken seating bench and flooded shelter floor", "Commuters have nowhere to stand dry during evening rain."),
+            (
+                "Collapsed tin roof on bus shelter risking commuter injury",
+                "Rusted shelter roof sheet hangs loose over waiting passengers during wind gusts.",
+            ),
+            (
+                "Faded zebra crossing and missing school-zone warning board",
+                "Vehicles speed past school gate without slowing; painted markings completely worn off.",
+            ),
+            (
+                "Broken seating bench and flooded shelter floor",
+                "Commuters have nowhere to stand dry during evening rain.",
+            ),
         ],
     },
 ]
 
 STANDALONE_TEMPLATES = [
-    ("Roads", "Single pothole near residential gate", "Small isolated pothole formed after cable repair; needs cold-mix patch.", "Medium"),
+    (
+        "Roads",
+        "Single pothole near residential gate",
+        "Small isolated pothole formed after cable repair; needs cold-mix patch.",
+        "Medium",
+    ),
     ("Water Supply", "Broken household meter box cover", "Cast-iron meter box lid cracked outside house #42.", "Low"),
-    ("Drainage", "Single roadside grate bent by truck", "Metal drain cover bent and rattling when cars pass.", "Medium"),
-    ("Sanitation", "Fallen tree branches uncollected after storm", "Dry branches piled near park gate need tractor pickup.", "Low"),
-    ("Streetlights", "One streetlight bulb fused at dead-end lane", "Single pole lamp #14B stopped working yesterday.", "Low"),
-    ("Public Infrastructure", "Park bench wooden slats broken", "Two slats on neighborhood park bench need replacement.", "Low"),
+    (
+        "Drainage",
+        "Single roadside grate bent by truck",
+        "Metal drain cover bent and rattling when cars pass.",
+        "Medium",
+    ),
+    (
+        "Sanitation",
+        "Fallen tree branches uncollected after storm",
+        "Dry branches piled near park gate need tractor pickup.",
+        "Low",
+    ),
+    (
+        "Streetlights",
+        "One streetlight bulb fused at dead-end lane",
+        "Single pole lamp #14B stopped working yesterday.",
+        "Low",
+    ),
+    (
+        "Public Infrastructure",
+        "Park bench wooden slats broken",
+        "Two slats on neighborhood park bench need replacement.",
+        "Low",
+    ),
 ]
 
 WARDS_POOL = [
@@ -418,12 +563,14 @@ def seed_database(db: Session, reset: bool = False) -> dict:
                 submitted_at=submitted_at,
                 cluster_id=cluster.id,
                 is_recurring=True,
-                ai_metadata_json=json.dumps({
-                    "issue_type": f"Recurring {bp['category']} Defect",
-                    "relevant_infrastructure": bp["title"],
-                    "relevant_keywords": [bp["category"].lower(), bp["ward"].split()[0].lower(), "recurring"],
-                    "analysis_mode": "demo_seeded",
-                }),
+                ai_metadata_json=json.dumps(
+                    {
+                        "issue_type": f"Recurring {bp['category']} Defect",
+                        "relevant_infrastructure": bp["title"],
+                        "relevant_keywords": [bp["category"].lower(), bp["ward"].split()[0].lower(), "recurring"],
+                        "analysis_mode": "demo_seeded",
+                    }
+                ),
                 is_demo=True,
             )
             db.add(comp)
@@ -518,10 +665,7 @@ def seed_database(db: Session, reset: bool = False) -> dict:
                         intervention_id=interv.id,
                         event_type="verification",
                         to_status=int_cfg["status"],
-                        note=(
-                            "Demo record: completion logged, but on-site effectiveness "
-                            "verification is pending."
-                        ),
+                        note=("Demo record: completion logged, but on-site effectiveness verification is pending."),
                         actor="Demo Data",
                         created_at=completed_dt,
                     )
@@ -582,12 +726,14 @@ def seed_database(db: Session, reset: bool = False) -> dict:
             submitted_at=now - timedelta(days=days_ago, hours=RNG.randint(0, 23)),
             cluster_id=None,
             is_recurring=False,
-            ai_metadata_json=json.dumps({
-                "issue_type": f"Isolated {cat} Request",
-                "relevant_infrastructure": cat,
-                "relevant_keywords": [cat.lower(), "isolated"],
-                "analysis_mode": "demo_seeded",
-            }),
+            ai_metadata_json=json.dumps(
+                {
+                    "issue_type": f"Isolated {cat} Request",
+                    "relevant_infrastructure": cat,
+                    "relevant_keywords": [cat.lower(), "isolated"],
+                    "analysis_mode": "demo_seeded",
+                }
+            ),
             is_demo=True,
         )
         db.add(comp)

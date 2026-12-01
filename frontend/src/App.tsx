@@ -1,16 +1,50 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout, type NavPage } from './layouts/DashboardLayout';
-import { ExecutiveDashboard } from './pages/ExecutiveDashboard';
-import { EarlyWarnings } from './pages/EarlyWarnings';
-import { ComplaintsExplorer } from './pages/ComplaintsExplorer';
-import { RootCauseIntelligence } from './pages/RootCauseIntelligence';
-import { HotspotMap } from './pages/HotspotMap';
-import { PreventiveActionPlanner } from './pages/PreventiveActionPlanner';
-import { RecurrenceMonitoring } from './pages/RecurrenceMonitoring';
-import { Reports } from './pages/Reports';
 import { ToastContainer, type ToastMessage } from './components/Toast';
 import { api } from './services/api';
 import type { DashboardStats } from './types';
+
+// Pages are loaded on demand so the initial shell does not download the
+// charting and mapping libraries. Each import is split into its own chunk.
+const ExecutiveDashboard = React.lazy(() =>
+  import('./pages/ExecutiveDashboard').then((m) => ({ default: m.ExecutiveDashboard }))
+);
+const EarlyWarnings = React.lazy(() =>
+  import('./pages/EarlyWarnings').then((m) => ({ default: m.EarlyWarnings }))
+);
+const ComplaintsExplorer = React.lazy(() =>
+  import('./pages/ComplaintsExplorer').then((m) => ({ default: m.ComplaintsExplorer }))
+);
+const RootCauseIntelligence = React.lazy(() =>
+  import('./pages/RootCauseIntelligence').then((m) => ({ default: m.RootCauseIntelligence }))
+);
+const HotspotMap = React.lazy(() =>
+  import('./pages/HotspotMap').then((m) => ({ default: m.HotspotMap }))
+);
+const PreventiveActionPlanner = React.lazy(() =>
+  import('./pages/PreventiveActionPlanner').then((m) => ({ default: m.PreventiveActionPlanner }))
+);
+const RecurrenceMonitoring = React.lazy(() =>
+  import('./pages/RecurrenceMonitoring').then((m) => ({ default: m.RecurrenceMonitoring }))
+);
+const Reports = React.lazy(() =>
+  import('./pages/Reports').then((m) => ({ default: m.Reports }))
+);
+
+function PageLoader() {
+  return (
+    <div role="status" aria-live="polite" className="space-y-4">
+      <span className="sr-only">Loading module…</span>
+      <div className="h-8 w-56 rounded-lg bg-slate-200 animate-pulse" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+        ))}
+      </div>
+      <div className="h-72 rounded-xl bg-slate-100 animate-pulse" />
+    </div>
+  );
+}
 
 export function App() {
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
@@ -70,74 +104,76 @@ export function App() {
           : 0
       }
     >
-      {activePage === 'dashboard' && (
-        <ExecutiveDashboard
-          stats={stats}
-          loading={loadingStats}
-          onOpenCluster={handleOpenCluster}
-          onNavigateComplaints={() => setActivePage('complaints')}
-          onNavigateWarnings={() => setActivePage('warnings')}
-          onNavigatePlanner={() => {
-            setPlannerClusterId(null);
-            setActivePage('planner');
-          }}
-        />
-      )}
+      <React.Suspense fallback={<PageLoader />}>
+        {activePage === 'dashboard' && (
+          <ExecutiveDashboard
+            stats={stats}
+            loading={loadingStats}
+            onOpenCluster={handleOpenCluster}
+            onNavigateComplaints={() => setActivePage('complaints')}
+            onNavigateWarnings={() => setActivePage('warnings')}
+            onNavigatePlanner={() => {
+              setPlannerClusterId(null);
+              setActivePage('planner');
+            }}
+          />
+        )}
 
-      {activePage === 'warnings' && (
-        <EarlyWarnings
-          onOpenCluster={handleOpenCluster}
-          onOpenPlanner={(clusterId) => {
-            setPlannerClusterId(clusterId ?? null);
-            setActivePage('planner');
-          }}
-          onOpenMonitoring={() => setActivePage('monitoring')}
-          onToast={pushToast}
-        />
-      )}
+        {activePage === 'warnings' && (
+          <EarlyWarnings
+            onOpenCluster={handleOpenCluster}
+            onOpenPlanner={(clusterId) => {
+              setPlannerClusterId(clusterId ?? null);
+              setActivePage('planner');
+            }}
+            onOpenMonitoring={() => setActivePage('monitoring')}
+            onToast={pushToast}
+          />
+        )}
 
-      {activePage === 'complaints' && (
-        <ComplaintsExplorer
-          onToast={pushToast}
-          onOpenCluster={handleOpenCluster}
-          onDataChanged={loadStats}
-        />
-      )}
+        {activePage === 'complaints' && (
+          <ComplaintsExplorer
+            onToast={pushToast}
+            onOpenCluster={handleOpenCluster}
+            onDataChanged={loadStats}
+          />
+        )}
 
-      {activePage === 'root-cause' && (
-        <RootCauseIntelligence
-          selectedClusterId={selectedClusterId}
-          onSelectCluster={setSelectedClusterId}
-          onToast={pushToast}
-          onDataChanged={loadStats}
-          onOpenReport={handleOpenReport}
-        />
-      )}
+        {activePage === 'root-cause' && (
+          <RootCauseIntelligence
+            selectedClusterId={selectedClusterId}
+            onSelectCluster={setSelectedClusterId}
+            onToast={pushToast}
+            onDataChanged={loadStats}
+            onOpenReport={handleOpenReport}
+          />
+        )}
 
-      {activePage === 'map' && (
-        <HotspotMap onOpenCluster={handleOpenCluster} onToast={pushToast} />
-      )}
+        {activePage === 'map' && (
+          <HotspotMap onOpenCluster={handleOpenCluster} onToast={pushToast} />
+        )}
 
-      {activePage === 'planner' && (
-        <PreventiveActionPlanner
-          onToast={pushToast}
-          onDataChanged={loadStats}
-          onOpenCluster={handleOpenCluster}
-          presetClusterId={plannerClusterId}
-        />
-      )}
+        {activePage === 'planner' && (
+          <PreventiveActionPlanner
+            onToast={pushToast}
+            onDataChanged={loadStats}
+            onOpenCluster={handleOpenCluster}
+            presetClusterId={plannerClusterId}
+          />
+        )}
 
-      {activePage === 'monitoring' && (
-        <RecurrenceMonitoring onToast={pushToast} onOpenCluster={handleOpenCluster} />
-      )}
+        {activePage === 'monitoring' && (
+          <RecurrenceMonitoring onToast={pushToast} onOpenCluster={handleOpenCluster} />
+        )}
 
-      {activePage === 'reports' && (
-        <Reports
-          selectedClusterId={selectedClusterId}
-          onSelectCluster={setSelectedClusterId}
-          onToast={pushToast}
-        />
-      )}
+        {activePage === 'reports' && (
+          <Reports
+            selectedClusterId={selectedClusterId}
+            onSelectCluster={setSelectedClusterId}
+            onToast={pushToast}
+          />
+        )}
+      </React.Suspense>
 
       <ToastContainer
         toasts={toasts}

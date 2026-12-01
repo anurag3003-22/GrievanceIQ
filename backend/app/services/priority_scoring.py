@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from typing import Iterable, Tuple
+from datetime import timezone
+from typing import Iterable
 
 from app.schemas.schemas import PriorityFactor, PriorityScoreBreakdown
 

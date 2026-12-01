@@ -1,7 +1,7 @@
 import math
 import re
 from collections import Counter
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 
@@ -22,10 +22,47 @@ except Exception:
 
 
 STOPWORDS = {
-    "the", "a", "an", "is", "are", "was", "were", "in", "on", "at", "to", "for",
-    "of", "and", "or", "with", "this", "that", "from", "by", "has", "have", "been",
-    "near", "since", "last", "very", "not", "no", "it", "its", "there", "here",
-    "causing", "issue", "problem", "complaint", "please", "urgent", "days", "weeks",
+    "the",
+    "a",
+    "an",
+    "is",
+    "are",
+    "was",
+    "were",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "of",
+    "and",
+    "or",
+    "with",
+    "this",
+    "that",
+    "from",
+    "by",
+    "has",
+    "have",
+    "been",
+    "near",
+    "since",
+    "last",
+    "very",
+    "not",
+    "no",
+    "it",
+    "its",
+    "there",
+    "here",
+    "causing",
+    "issue",
+    "problem",
+    "complaint",
+    "please",
+    "urgent",
+    "days",
+    "weeks",
 }
 
 
@@ -45,7 +82,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def _tokenize(text: str) -> List[str]:
     cleaned = re.sub(r"[^a-z0-9\s]", " ", text.lower())
     tokens = [t for t in cleaned.split() if len(t) > 2 and t not in STOPWORDS]
-    bigrams = [f"{tokens[i]}_{tokens[i+1]}" for i in range(len(tokens) - 1)]
+    bigrams = [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
     return tokens + bigrams
 
 
@@ -127,7 +164,7 @@ def find_similar_complaints(
     sem_scores = compute_semantic_similarities(query_text, corpus_texts)
 
     matches: List[SimilarComplaintMatch] = []
-    for comp, sem in zip(existing_complaints, sem_scores):
+    for comp, sem in zip(existing_complaints, sem_scores, strict=True):
         dist_km = haversine_km(latitude, longitude, comp.latitude, comp.longitude)
         geo_score = math.exp(-dist_km / 1.5)  # ~0.51 at 1km, ~0.26 at 2km
         cat_match = comp.category.strip().lower() == category.strip().lower()

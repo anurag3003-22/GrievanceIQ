@@ -4,11 +4,15 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import text
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
-from app.ai.groq_service import analyze_complaint_text, analyze_issue_cluster, get_ai_status
+from app.ai.groq_service import (
+    analyze_complaint_text,
+    analyze_issue_cluster,
+    get_ai_status,
+)
 from app.config import settings
 from app.database.db import get_db
 from app.models.models import (
@@ -47,7 +51,10 @@ from app.schemas.schemas import (
 )
 from app.services.early_warning import assess_cluster_risk
 from app.services.priority_scoring import calculate_cluster_priority
-from app.services.similarity_engine import find_similar_complaints, get_similarity_engine_name
+from app.services.similarity_engine import (
+    find_similar_complaints,
+    get_similarity_engine_name,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -251,9 +258,9 @@ def _to_early_warning(cluster: IssueCluster, assessment) -> EarlyWarningItem:
 
 def _is_meaningful_warning(item: EarlyWarningItem) -> bool:
     """Suppress alerts that are not about an actual recurring pattern."""
-    return (
-        item.metrics.get("total_complaints", 0) >= 2
-        and item.risk_status not in ("Insufficient Data", "Insufficient Recurrence")
+    return item.metrics.get("total_complaints", 0) >= 2 and item.risk_status not in (
+        "Insufficient Data",
+        "Insufficient Recurrence",
     )
 
 
@@ -304,9 +311,7 @@ def _log_intervention_event(
     )
 
 
-def _sanitize_evidence(
-    raw_evidence: List, complaints: List[Complaint]
-) -> tuple[List[dict], List[str], int]:
+def _sanitize_evidence(raw_evidence: List, complaints: List[Complaint]) -> tuple[List[dict], List[str], int]:
     """Keep only evidence grounded in real complaints from this cluster.
 
     - Invalid or duplicate IDs are dropped before persistence.
@@ -355,9 +360,7 @@ def _sanitize_evidence(
 
 def _deterministic_evidence(complaints: List[Complaint], category: str) -> List[dict]:
     """Build truthful evidence extracts from the newest actual complaints."""
-    ordered = sorted(
-        complaints, key=lambda c: c.submitted_at or datetime.now(timezone.utc), reverse=True
-    )[:5]
+    ordered = sorted(complaints, key=lambda c: c.submitted_at or datetime.now(timezone.utc), reverse=True)[:5]
     evidence = []
     for c in ordered:
         evidence.append(
@@ -380,11 +383,7 @@ def _create_cluster_from_matches(
 ) -> IssueCluster:
     """Create a new recurring cluster from strongly similar standalone reports."""
     candidate_ids = [m.complaint_id for m in matches]
-    candidates = (
-        db.query(Complaint).filter(Complaint.id.in_(candidate_ids)).all()
-        if candidate_ids
-        else []
-    )
+    candidates = db.query(Complaint).filter(Complaint.id.in_(candidate_ids)).all() if candidate_ids else []
     lats = [payload.latitude] + [c.latitude for c in candidates]
     lons = [payload.longitude] + [c.longitude for c in candidates]
     cluster = IssueCluster(
@@ -438,8 +437,12 @@ def _maybe_promote_new_pattern(
     return _create_cluster_from_matches(db, payload, candidates)
 
 
+_SAFE_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+
+
 def _next_id(db: Session, model_cls, prefix: str, width: int = 4) -> str:
-    rows = db.query(model_cls.id).all()
+    """Return the next human-readable ID without loading unrelated rows."""
+    rows = db.query(model_cls.id).filter(model_cls.id.like(f"{prefix}-%")).all()
     max_num = 0
     for (rid,) in rows:
         if rid and rid.startswith(prefix + "-"):
@@ -454,8 +457,10 @@ def _next_id(db: Session, model_cls, prefix: str, width: int = 4) -> str:
 
 # --- Health ---
 
+
 @router.get("/health", response_model=HealthResponse)
 def health_check(db: Session = Depends(get_db)):
+    """Liveness/readiness probe with database and AI capability status."""
     total_complaints = db.query(Complaint).count()
     total_clusters = db.query(IssueCluster).count()
     try:
@@ -479,16 +484,22 @@ def health_check(db: Session = Depends(get_db)):
 
 # --- Complaints ---
 
+
 @router.get("/complaints", response_model=List[ComplaintResponse])
 def list_complaints(
-    search: Optional[str] = Query(None),
-    category: Optional[str] = Query(None),
-    status: Optional[str] = Query(None),
-    severity: Optional[str] = Query(None),
-    cluster_id: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, max_length=200),
+    category: Optional[str] = Query(None, max_length=100),
+    status: Optional[str] = Query(None, max_length=64),
+    severity: Optional[str] = Query(None, max_length=32),
+    cluster_id: Optional[str] = Query(None, max_length=32),
     recurring_only: Optional[bool] = Query(None),
     db: Session = Depends(get_db),
 ):
+    """List grievances with optional filters.
+
+    Search is pushed down to SQL (with LIKE wildcards escaped) instead of
+    loading every row into memory first.
+    """
     q = db.query(Complaint)
     if category and category != "All":
         q = q.filter(Complaint.category == category)
@@ -503,23 +514,30 @@ def list_complaints(
     elif recurring_only is False:
         q = q.filter(Complaint.is_recurring.is_(False))
 
+    if search and search.strip():
+        raw = search.strip()
+        escaped = raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        q = q.filter(
+            or_(
+                Complaint.id.ilike(pattern, escape="\\"),
+                Complaint.title.ilike(pattern, escape="\\"),
+                Complaint.description.ilike(pattern, escape="\\"),
+                Complaint.ward.ilike(pattern, escape="\\"),
+                Complaint.cluster_id.ilike(pattern, escape="\\"),
+            )
+        )
+
     items = q.order_by(Complaint.submitted_at.desc()).all()
-    if search:
-        s = search.strip().lower()
-        items = [
-            c
-            for c in items
-            if s in c.id.lower()
-            or s in c.title.lower()
-            or s in c.description.lower()
-            or s in c.ward.lower()
-            or (c.cluster_id and s in c.cluster_id.lower())
-        ]
     return [_complaint_to_schema(c) for c in items]
 
 
 @router.post("/complaints", response_model=ComplaintCreateResponse, status_code=201)
 def create_complaint(payload: ComplaintCreate, db: Session = Depends(get_db)):
+    """Ingest a grievance: AI extraction, similarity match, cluster routing.
+
+    Near-duplicates are recorded and flagged for review rather than dropped.
+    """
     # 1. AI Extraction
     ai_extraction = analyze_complaint_text(
         title=payload.title,
@@ -607,7 +625,11 @@ def create_complaint(payload: ComplaintCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/complaints/{complaint_id}", response_model=ComplaintResponse)
-def get_complaint(complaint_id: str, db: Session = Depends(get_db)):
+def get_complaint(
+    complaint_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Return one grievance by its ``GRV-`` identifier."""
     comp = db.query(Complaint).filter(Complaint.id == complaint_id).first()
     if not comp:
         raise HTTPException(status_code=404, detail=f"Complaint {complaint_id} not found")
@@ -615,7 +637,12 @@ def get_complaint(complaint_id: str, db: Session = Depends(get_db)):
 
 
 @router.put("/complaints/{complaint_id}", response_model=ComplaintResponse)
-def update_complaint(complaint_id: str, payload: ComplaintUpdate, db: Session = Depends(get_db)):
+def update_complaint(
+    payload: ComplaintUpdate,
+    complaint_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Update editable grievance fields and keep cluster scores consistent."""
     comp = db.query(Complaint).filter(Complaint.id == complaint_id).first()
     if not comp:
         raise HTTPException(status_code=404, detail=f"Complaint {complaint_id} not found")
@@ -650,7 +677,12 @@ def update_complaint(complaint_id: str, payload: ComplaintUpdate, db: Session = 
 
 
 @router.patch("/complaints/{complaint_id}/status", response_model=ComplaintResponse)
-def patch_complaint_status(complaint_id: str, payload: ComplaintStatusPatch, db: Session = Depends(get_db)):
+def patch_complaint_status(
+    payload: ComplaintStatusPatch,
+    complaint_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Update only the workflow status (validated against known statuses)."""
     comp = db.query(Complaint).filter(Complaint.id == complaint_id).first()
     if not comp:
         raise HTTPException(status_code=404, detail=f"Complaint {complaint_id} not found")
@@ -668,13 +700,15 @@ def patch_complaint_status(complaint_id: str, payload: ComplaintStatusPatch, db:
 
 # --- Issue Clusters & Root-Cause Intelligence ---
 
+
 @router.get("/clusters", response_model=List[ClusterSummaryResponse])
 def list_clusters(
-    category: Optional[str] = Query(None),
-    priority_level: Optional[str] = Query(None),
-    status: Optional[str] = Query(None),
+    category: Optional[str] = Query(None, max_length=100),
+    priority_level: Optional[str] = Query(None, max_length=32),
+    status: Optional[str] = Query(None, max_length=64),
     db: Session = Depends(get_db),
 ):
+    """List recurring issue clusters ordered by priority score."""
     q = db.query(IssueCluster)
     if category and category != "All":
         q = q.filter(IssueCluster.category == category)
@@ -687,7 +721,11 @@ def list_clusters(
 
 
 @router.get("/clusters/{cluster_id}", response_model=ClusterDetailResponse)
-def get_cluster_detail(cluster_id: str, db: Session = Depends(get_db)):
+def get_cluster_detail(
+    cluster_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Return a cluster with its complaints, latest analysis, and actions."""
     cluster = db.query(IssueCluster).filter(IssueCluster.id == cluster_id).first()
     if not cluster:
         raise HTTPException(status_code=404, detail=f"Cluster {cluster_id} not found")
@@ -718,26 +756,23 @@ def get_cluster_detail(cluster_id: str, db: Session = Depends(get_db)):
     return ClusterDetailResponse(
         **summary.model_dump(),
         complaints=[_complaint_to_schema(c) for c in comps],
-        latest_analysis=(
-            _analysis_to_schema(latest_analysis, comps) if latest_analysis else None
-        ),
+        latest_analysis=(_analysis_to_schema(latest_analysis, comps) if latest_analysis else None),
         interventions=[_intervention_to_schema(i, cluster.title) for i in interventions],
         historical_pattern=historical_pattern,
     )
 
 
 @router.post("/clusters/{cluster_id}/analyze", response_model=RootCauseAnalysisResponse)
-def trigger_cluster_analysis(cluster_id: str, db: Session = Depends(get_db)):
+def trigger_cluster_analysis(
+    cluster_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Generate (and validate) a new evidence-grounded root-cause analysis."""
     cluster = db.query(IssueCluster).filter(IssueCluster.id == cluster_id).first()
     if not cluster:
         raise HTTPException(status_code=404, detail=f"Cluster {cluster_id} not found")
 
-    comps = (
-        db.query(Complaint)
-        .filter(Complaint.cluster_id == cluster_id)
-        .order_by(Complaint.submitted_at.desc())
-        .all()
-    )
+    comps = db.query(Complaint).filter(Complaint.cluster_id == cluster_id).order_by(Complaint.submitted_at.desc()).all()
 
     payload = analyze_issue_cluster(
         cluster_id=cluster.id,
@@ -774,9 +809,7 @@ def trigger_cluster_analysis(cluster_id: str, db: Session = Depends(get_db)):
             "complaint records (deterministic, not AI-generated)."
         )
     if not comps:
-        limitation_parts.append(
-            "No complaint records are linked to this cluster, so no evidence could be validated."
-        )
+        limitation_parts.append("No complaint records are linked to this cluster, so no evidence could be validated.")
     limitations = " ".join(part for part in limitation_parts if part).strip()
 
     rca = RootCauseAnalysis(
@@ -801,7 +834,11 @@ def trigger_cluster_analysis(cluster_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/clusters/{cluster_id}/analysis", response_model=RootCauseAnalysisResponse)
-def get_cluster_analysis(cluster_id: str, db: Session = Depends(get_db)):
+def get_cluster_analysis(
+    cluster_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Return the most recent stored analysis for a cluster."""
     rca = (
         db.query(RootCauseAnalysis)
         .filter(RootCauseAnalysis.cluster_id == cluster_id)
@@ -816,10 +853,11 @@ def get_cluster_analysis(cluster_id: str, db: Session = Depends(get_db)):
 
 # --- Early Warning Intelligence ---
 
+
 @router.get("/early-warnings", response_model=EarlyWarningListResponse)
 def list_early_warnings(
     limit: int = Query(20, ge=1, le=100),
-    risk_level: Optional[str] = Query(None),
+    risk_level: Optional[str] = Query(None, max_length=32),
     db: Session = Depends(get_db),
 ):
     """Deterministic repeat-failure risk ranking with human-readable explanations."""
@@ -829,9 +867,7 @@ def list_early_warnings(
 
     for cluster in clusters:
         comps = db.query(Complaint).filter(Complaint.cluster_id == cluster.id).all()
-        interventions = (
-            db.query(Intervention).filter(Intervention.cluster_id == cluster.id).all()
-        )
+        interventions = db.query(Intervention).filter(Intervention.cluster_id == cluster.id).all()
         assessment = assess_cluster_risk(cluster, comps, interventions, now=now)
         warning = _to_early_warning(cluster, assessment)
         if _is_meaningful_warning(warning):
@@ -848,15 +884,19 @@ def list_early_warnings(
         medium=sum(1 for w in warnings if w.risk_level == "Medium"),
         low=sum(1 for w in warnings if w.risk_level == "Low"),
     )
-    return EarlyWarningListResponse(
-        generated_at=now, summary=summary, warnings=warnings[:limit]
-    )
+    return EarlyWarningListResponse(generated_at=now, summary=summary, warnings=warnings[:limit])
 
 
 # --- Interventions ---
 
+
 @router.post("/clusters/{cluster_id}/interventions", response_model=InterventionResponse, status_code=201)
-def create_intervention(cluster_id: str, payload: InterventionCreate, db: Session = Depends(get_db)):
+def create_intervention(
+    payload: InterventionCreate,
+    cluster_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Create a preventive action and record an actual measured baseline."""
     cluster = db.query(IssueCluster).filter(IssueCluster.id == cluster_id).first()
     if not cluster:
         raise HTTPException(status_code=404, detail=f"Cluster {cluster_id} not found")
@@ -918,10 +958,11 @@ def create_intervention(cluster_id: str, payload: InterventionCreate, db: Sessio
 
 @router.get("/interventions", response_model=List[InterventionResponse])
 def list_interventions(
-    status: Optional[str] = Query(None),
-    cluster_id: Optional[str] = Query(None),
+    status: Optional[str] = Query(None, max_length=64),
+    cluster_id: Optional[str] = Query(None, max_length=32),
     db: Session = Depends(get_db),
 ):
+    """List preventive actions, optionally filtered by status or cluster."""
     q = db.query(Intervention)
     if status and status != "All":
         q = q.filter(Intervention.status == status)
@@ -932,7 +973,12 @@ def list_interventions(
 
 
 @router.put("/interventions/{intervention_id}", response_model=InterventionResponse)
-def update_intervention(intervention_id: str, payload: InterventionUpdate, db: Session = Depends(get_db)):
+def update_intervention(
+    payload: InterventionUpdate,
+    intervention_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Update an action and append a human-readable audit event."""
     interv = db.query(Intervention).filter(Intervention.id == intervention_id).first()
     if not interv:
         raise HTTPException(status_code=404, detail=f"Intervention {intervention_id} not found")
@@ -967,18 +1013,11 @@ def update_intervention(intervention_id: str, payload: InterventionUpdate, db: S
             db,
             interv,
             event_type="reassigned",
-            note=(
-                f"Assignment changed to {interv.department} "
-                f"({interv.responsible_officer})."
-            ),
+            note=(f"Assignment changed to {interv.department} ({interv.responsible_officer})."),
             from_status=interv.status,
             to_status=interv.status,
         )
-    other_fields = {
-        f
-        for f in update_data
-        if f not in ("status", "department", "responsible_officer")
-    }
+    other_fields = {f for f in update_data if f not in ("status", "department", "responsible_officer")}
     if other_fields:
         _log_intervention_event(
             db,
@@ -999,7 +1038,11 @@ def update_intervention(intervention_id: str, payload: InterventionUpdate, db: S
     "/interventions/{intervention_id}/history",
     response_model=List[InterventionEventResponse],
 )
-def get_intervention_history(intervention_id: str, db: Session = Depends(get_db)):
+def get_intervention_history(
+    intervention_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
+    db: Session = Depends(get_db),
+):
+    """Return the append-only audit trail for one preventive action."""
     interv = db.query(Intervention).filter(Intervention.id == intervention_id).first()
     if not interv:
         raise HTTPException(status_code=404, detail=f"Intervention {intervention_id} not found")
@@ -1018,8 +1061,8 @@ def get_intervention_history(intervention_id: str, db: Session = Depends(get_db)
     status_code=201,
 )
 def record_intervention_verification(
-    intervention_id: str,
     payload: InterventionVerificationRequest,
+    intervention_id: str = Path(..., min_length=1, max_length=32, pattern=_SAFE_ID_PATTERN),
     db: Session = Depends(get_db),
 ):
     """Record a field-verification outcome instead of assuming an action worked."""
@@ -1051,8 +1094,10 @@ def record_intervention_verification(
 
 # --- Recurrence Monitoring ---
 
+
 @router.get("/monitoring", response_model=List[MonitoringClusterSummary])
 def get_monitoring_summary(db: Session = Depends(get_db)):
+    """Pre/post intervention recurrence trends, scoped per intervention."""
     interventions = db.query(Intervention).order_by(Intervention.created_at.desc()).all()
     summaries: List[MonitoringClusterSummary] = []
 
@@ -1128,7 +1173,9 @@ def get_monitoring_summary(db: Session = Depends(get_db)):
         ]
 
         if records:
-            period_str = f"{records[0].monitoring_date.strftime('%b %d')} – {records[-1].monitoring_date.strftime('%b %d, %Y')}"
+            period_str = (
+                f"{records[0].monitoring_date.strftime('%b %d')} – {records[-1].monitoring_date.strftime('%b %d, %Y')}"
+            )
         else:
             period_str = "Baseline recorded"
 
@@ -1158,8 +1205,10 @@ def get_monitoring_summary(db: Session = Depends(get_db)):
 
 # --- Dashboard Stats ---
 
+
 @router.get("/dashboard/stats", response_model=DashboardStatsResponse)
 def get_dashboard_stats(db: Session = Depends(get_db)):
+    """Aggregate KPIs, alerts, and pending actions for the executive view."""
     complaints = db.query(Complaint).order_by(Complaint.submitted_at.desc()).all()
     clusters = db.query(IssueCluster).order_by(IssueCluster.priority_score.desc()).all()
     interventions = db.query(Intervention).all()
@@ -1186,9 +1235,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
 
     # By category
     cat_counts = Counter(c.category for c in complaints)
-    complaints_by_category = [
-        {"category": cat, "count": cnt} for cat, cnt in cat_counts.most_common()
-    ]
+    complaints_by_category = [{"category": cat, "count": cnt} for cat, cnt in cat_counts.most_common()]
 
     # Recurring vs non-recurring
     non_recurring = total - recurring
@@ -1200,8 +1247,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     # Priority distribution
     prio_counts = Counter(cl.priority_level for cl in clusters)
     priority_distribution = [
-        {"level": lvl, "count": prio_counts.get(lvl, 0)}
-        for lvl in ["Critical", "High", "Medium", "Low"]
+        {"level": lvl, "count": prio_counts.get(lvl, 0)} for lvl in ["Critical", "High", "Medium", "Low"]
     ]
 
     # Intervention effectiveness summary
@@ -1251,9 +1297,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     pending_summary = {
         "total_pending": len(pending_actions),
         "overdue": sum(1 for p in pending_actions if p.overdue),
-        "due_this_week": sum(
-            1 for p in pending_actions if not p.overdue and p.days_until_due <= 7
-        ),
+        "due_this_week": sum(1 for p in pending_actions if not p.overdue and p.days_until_due <= 7),
         "in_progress": sum(1 for p in pending_actions if p.status == "In progress"),
         "planned": sum(1 for p in pending_actions if p.status == "Planned"),
     }

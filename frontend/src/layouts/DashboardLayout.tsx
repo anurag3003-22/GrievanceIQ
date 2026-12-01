@@ -62,9 +62,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+      >
+        Skip to main content
+      </a>
+
       {/* Mobile overlay */}
       {mobileOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Close navigation"
           className="fixed inset-0 bg-slate-900/50 z-30 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
@@ -72,6 +81,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
       {/* Dark Navy/Charcoal Sidebar */}
       <aside
+        id="app-sidebar"
+        aria-label="Primary navigation"
         className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800 transition-transform duration-200 lg:static lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -87,6 +98,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </div>
           </div>
           <button
+            type="button"
             className="lg:hidden text-slate-400 hover:text-white"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation"
@@ -95,7 +107,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav
+          aria-label="Intelligence modules"
+          className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+        >
           <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Intelligence Modules
           </div>
@@ -105,6 +120,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             return (
               <button
                 key={item.id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   onNavigate(item.id);
                   setMobileOpen(false);
@@ -154,9 +171,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="app-sidebar"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -183,7 +203,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto focus:outline-none"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -318,7 +318,12 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
 
       {/* Verification Modal */}
       {verifying && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Record field verification for ${verifying.id}`}
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full shadow-xl p-6">
             <div className="flex items-start justify-between pb-3 border-b border-slate-200">
               <div>
@@ -329,15 +334,23 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                   {verifying.id} · {verifying.title}
                 </p>
               </div>
-              <button onClick={() => setVerifying(null)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setVerifying(null)}
+                aria-label="Close field verification form"
+                className="text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleVerify} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Verified By *</label>
+                <label htmlFor="verify-verified-by" className="block text-xs font-medium text-slate-700 mb-1">
+                  Verified By *
+                </label>
                 <input
+                  id="verify-verified-by"
                   required
                   minLength={2}
                   value={verifyForm.verified_by}
@@ -347,8 +360,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Observed Outcome</label>
+                <label htmlFor="verify-outcome" className="block text-xs font-medium text-slate-700 mb-1">
+                  Observed Outcome
+                </label>
                 <select
+                  id="verify-outcome"
                   value={verifyForm.outcome}
                   onChange={(e) => setVerifyForm({ ...verifyForm, outcome: e.target.value })}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
@@ -361,8 +377,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Field Notes</label>
+                <label htmlFor="verify-note" className="block text-xs font-medium text-slate-700 mb-1">
+                  Field Notes
+                </label>
                 <textarea
+                  id="verify-note"
                   rows={3}
                   maxLength={1000}
                   value={verifyForm.note}
@@ -396,19 +415,32 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
 
       {/* Create Intervention Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create preventive intervention"
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-xl p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-base font-semibold text-slate-900">Create Preventive Intervention</h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Close new intervention form"
+                className="text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Associated Issue Cluster *</label>
+                <label htmlFor="intervention-cluster" className="block text-xs font-medium text-slate-700 mb-1">
+                  Associated Issue Cluster *
+                </label>
                 <select
+                  id="intervention-cluster"
                   required
                   value={form.cluster_id}
                   onChange={(e) => setForm({ ...form, cluster_id: e.target.value })}
@@ -423,8 +455,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Intervention Title *</label>
+                <label htmlFor="intervention-title" className="block text-xs font-medium text-slate-700 mb-1">
+                  Intervention Title *
+                </label>
                 <input
+                  id="intervention-title"
                   required
                   minLength={3}
                   value={form.title}
@@ -435,8 +470,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Action Description *</label>
+                <label htmlFor="intervention-description" className="block text-xs font-medium text-slate-700 mb-1">
+                  Action Description *
+                </label>
                 <textarea
+                  id="intervention-description"
                   required
                   minLength={5}
                   rows={3}
@@ -448,8 +486,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Assigned Department *</label>
+                  <label htmlFor="intervention-department" className="block text-xs font-medium text-slate-700 mb-1">
+                    Assigned Department *
+                  </label>
                   <input
+                    id="intervention-department"
                     required
                     value={form.department}
                     onChange={(e) => setForm({ ...form, department: e.target.value })}
@@ -457,8 +498,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Responsible Officer *</label>
+                  <label htmlFor="intervention-officer" className="block text-xs font-medium text-slate-700 mb-1">
+                    Responsible Officer *
+                  </label>
                   <input
+                    id="intervention-officer"
                     required
                     value={form.responsible_officer}
                     onChange={(e) => setForm({ ...form, responsible_officer: e.target.value })}
@@ -470,8 +514,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+                  <label htmlFor="intervention-priority" className="block text-xs font-medium text-slate-700 mb-1">
+                    Priority
+                  </label>
                   <select
+                    id="intervention-priority"
                     value={form.priority}
                     onChange={(e) => setForm({ ...form, priority: e.target.value as PriorityLevel })}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -484,8 +531,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                  <label htmlFor="intervention-status" className="block text-xs font-medium text-slate-700 mb-1">
+                    Status
+                  </label>
                   <select
+                    id="intervention-status"
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value as InterventionStatus })}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -498,8 +548,11 @@ export const PreventiveActionPlanner: React.FC<PreventiveActionPlannerProps> = (
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+                  <label htmlFor="intervention-due-date" className="block text-xs font-medium text-slate-700 mb-1">
+                    Due Date
+                  </label>
                   <input
+                    id="intervention-due-date"
                     type="date"
                     required
                     value={form.due_date}

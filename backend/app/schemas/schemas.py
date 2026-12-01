@@ -1,9 +1,41 @@
+import re
 from datetime import datetime
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# --- Shared validation helpers ---
+
+# ASCII / C0 control characters (except tab/newline) and DEL. These are never
+# legitimate in civic free-text fields and can be used to smuggle terminal
+# escape sequences or pollute logs.
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+ComplaintStatus = Literal[
+    "Open",
+    "In Review",
+    "Clustered",
+    "Action Planned",
+    "Resolved",
+    "Reopened",
+]
+
+
+def _clean_text(value: str) -> str:
+    """Trim surrounding whitespace and reject control characters."""
+    cleaned = value.strip()
+    if _CONTROL_CHARS_RE.search(cleaned):
+        raise ValueError("must not contain control characters")
+    return cleaned
+
+
+def _clean_optional_text(value: Optional[str]) -> Optional[str]:
+    return None if value is None else _clean_text(value)
 
 
 # --- AI Structured Output Schemas ---
+
 
 class ComplaintAIExtraction(BaseModel):
     category: str
@@ -63,6 +95,7 @@ class ClusterAIAnalysisPayload(BaseModel):
 
 # --- Priority Scoring Schemas ---
 
+
 class PriorityFactor(BaseModel):
     name: str
     weight: float
@@ -83,9 +116,10 @@ class PriorityScoreBreakdown(BaseModel):
 
 # --- Complaint Schemas ---
 
+
 class ComplaintCreate(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
-    description: str = Field(..., min_length=10)
+    description: str = Field(..., min_length=10, max_length=5000)
     category: str = Field(..., min_length=2, max_length=100)
     ward: str = Field(..., min_length=2, max_length=120)
     latitude: float = Field(..., ge=-90.0, le=90.0)
@@ -93,21 +127,31 @@ class ComplaintCreate(BaseModel):
     severity: str = Field(..., pattern="^(Critical|High|Medium|Low)$")
     submitted_at: Optional[datetime] = None
 
+    @field_validator("title", "description", "category", "ward")
+    @classmethod
+    def _validate_required_text(cls, value: str) -> str:
+        return _clean_text(value)
+
 
 class ComplaintUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=3, max_length=255)
-    description: Optional[str] = Field(None, min_length=10)
-    category: Optional[str] = None
-    ward: Optional[str] = None
+    description: Optional[str] = Field(None, min_length=10, max_length=5000)
+    category: Optional[str] = Field(None, min_length=2, max_length=100)
+    ward: Optional[str] = Field(None, min_length=2, max_length=120)
     latitude: Optional[float] = Field(None, ge=-90.0, le=90.0)
     longitude: Optional[float] = Field(None, ge=-180.0, le=180.0)
     severity: Optional[str] = Field(None, pattern="^(Critical|High|Medium|Low)$")
-    status: Optional[str] = None
-    cluster_id: Optional[str] = None
+    status: Optional[ComplaintStatus] = None
+    cluster_id: Optional[str] = Field(None, min_length=1, max_length=32, pattern=_SAFE_ID_RE.pattern)
+
+    @field_validator("title", "description", "category", "ward", "cluster_id")
+    @classmethod
+    def _validate_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        return _clean_optional_text(value)
 
 
 class ComplaintStatusPatch(BaseModel):
-    status: str = Field(..., min_length=2, max_length=64)
+    status: ComplaintStatus = Field(..., description="Validated complaint workflow status")
 
 
 class SimilarComplaintMatch(BaseModel):
@@ -155,6 +199,7 @@ class ComplaintCreateResponse(BaseModel):
 
 
 # --- Cluster & Root Cause Analysis Schemas ---
+
 
 class RootCauseAnalysisResponse(BaseModel):
     id: int
@@ -206,28 +251,51 @@ class ClusterDetailResponse(ClusterSummaryResponse):
 
 # --- Intervention Schemas ---
 
+
 class InterventionCreate(BaseModel):
     title: str = Field(..., min_length=3, max_length=255)
-    description: str = Field(..., min_length=5)
+    description: str = Field(..., min_length=5, max_length=5000)
     department: str = Field(..., min_length=2, max_length=150)
     responsible_officer: str = Field(..., min_length=2, max_length=150)
     priority: str = Field(..., pattern="^(Critical|High|Medium|Low)$")
     due_date: datetime
     status: str = Field(default="Planned", pattern="^(Planned|In progress|Completed|Monitoring)$")
-    expected_outcome: str = ""
-    monitoring_metric: str = ""
+    expected_outcome: str = Field(default="", max_length=2000)
+    monitoring_metric: str = Field(default="", max_length=255)
+
+    @field_validator("title", "description", "department", "responsible_officer")
+    @classmethod
+    def _validate_required_text(cls, value: str) -> str:
+        return _clean_text(value)
+
+    @field_validator("expected_outcome", "monitoring_metric")
+    @classmethod
+    def _validate_optional_free_text(cls, value: str) -> str:
+        return _clean_text(value)
 
 
 class InterventionUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    department: Optional[str] = None
-    responsible_officer: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=3, max_length=255)
+    description: Optional[str] = Field(None, min_length=5, max_length=5000)
+    department: Optional[str] = Field(None, min_length=2, max_length=150)
+    responsible_officer: Optional[str] = Field(None, min_length=2, max_length=150)
     priority: Optional[str] = Field(None, pattern="^(Critical|High|Medium|Low)$")
     due_date: Optional[datetime] = None
     status: Optional[str] = Field(None, pattern="^(Planned|In progress|Completed|Monitoring)$")
-    expected_outcome: Optional[str] = None
-    monitoring_metric: Optional[str] = None
+    expected_outcome: Optional[str] = Field(None, max_length=2000)
+    monitoring_metric: Optional[str] = Field(None, max_length=255)
+
+    @field_validator(
+        "title",
+        "description",
+        "department",
+        "responsible_officer",
+        "expected_outcome",
+        "monitoring_metric",
+    )
+    @classmethod
+    def _validate_optional_text(cls, value: Optional[str]) -> Optional[str]:
+        return _clean_optional_text(value)
 
 
 class InterventionResponse(BaseModel):
@@ -268,8 +336,14 @@ class InterventionVerificationRequest(BaseModel):
     outcome: str = Field(..., pattern="^(Effective|Partially effective|Not effective|Inconclusive)$")
     note: str = Field(default="", max_length=1000)
 
+    @field_validator("verified_by", "note")
+    @classmethod
+    def _validate_text(cls, value: str) -> str:
+        return _clean_text(value)
+
 
 # --- Monitoring Schemas ---
+
 
 class MonitoringTimelinePoint(BaseModel):
     date: str
@@ -299,6 +373,7 @@ class MonitoringClusterSummary(BaseModel):
 
 
 # --- Early Warning Schemas ---
+
 
 class EarlyWarningReason(BaseModel):
     label: str
@@ -344,6 +419,7 @@ class EarlyWarningListResponse(BaseModel):
 
 # --- Dashboard & Health Schemas ---
 
+
 class PendingActionItem(BaseModel):
     id: str
     cluster_id: str
@@ -355,7 +431,6 @@ class PendingActionItem(BaseModel):
     status: str
     days_until_due: int
     overdue: bool
-
 
 
 class DashboardStatsResponse(BaseModel):

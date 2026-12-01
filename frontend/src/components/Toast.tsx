@@ -13,7 +13,12 @@ export const ToastContainer: React.FC<{
 }> = ({ toasts, onDismiss }) => {
   if (!toasts.length) return null;
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md no-print">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md no-print"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -30,8 +35,9 @@ export const ToastContainer: React.FC<{
           {t.type === 'info' && <Info className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />}
           <span className="flex-1 leading-snug">{t.text}</span>
           <button
+            type="button"
             onClick={() => onDismiss(t.id)}
-            className="text-slate-400 hover:text-slate-600"
+            className="text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             aria-label="Dismiss notification"
           >
             <X className="w-4 h-4" />

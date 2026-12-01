@@ -80,9 +80,7 @@ def assess_cluster_risk(
     comps = sorted(complaints, key=lambda c: _as_utc(c.submitted_at) or now)
     total = len(comps)
 
-    action_text, department = CATEGORY_ACTIONS.get(
-        cluster.category, CATEGORY_ACTIONS["Public Infrastructure"]
-    )
+    action_text, department = CATEGORY_ACTIONS.get(cluster.category, CATEGORY_ACTIONS["Public Infrastructure"])
 
     if total == 0:
         return EarlyWarningAssessment(

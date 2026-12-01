@@ -1,5 +1,6 @@
 # Secrets (commit .env.example only)
 .env
+.env.*
 !.env.example
 
 # Python
@@ -7,14 +8,26 @@ __pycache__/
 *.py[cod]
 backend/.venv/
 .pytest_cache/
-htmlcov/
+.ruff_cache/
+.mypy_cache/
 .coverage
+coverage.xml
+htmlcov/
 
 # Node / Vite
 frontend/node_modules/
 frontend/dist/
+frontend/.vite/
 *.tsbuildinfo
 
 # Local databases (the backend auto-seeds on first start)
 *.db
 *.sqlite3
+*.db-wal
+*.db-shm
+*-wal
+*-shm
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

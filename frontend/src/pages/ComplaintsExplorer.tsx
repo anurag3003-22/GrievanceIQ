@@ -189,6 +189,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search ID, description, ward, cluster..."
+              aria-label="Search grievances by ID, description, ward, or cluster"
               className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
@@ -196,6 +197,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter by category"
             className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
           >
             {CATEGORIES.map((c) => (
@@ -208,6 +210,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
+            aria-label="Filter by status"
             className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
           >
             {STATUSES.map((s) => (
@@ -220,6 +223,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
           <select
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
+            aria-label="Filter by severity"
             className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
           >
             {SEVERITIES.map((sv) => (
@@ -238,6 +242,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
         </form>
 
         <button
+          type="button"
           onClick={() => {
             setCreateResult(null);
             setImagePreview(null);
@@ -267,6 +272,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
+              <caption className="sr-only">Citizen grievances with status and cluster links</caption>
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
                   <th className="py-3 px-4">ID</th>
@@ -302,6 +308,7 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                       <select
                         value={c.status}
                         onChange={(e) => handleStatusChange(c.id, e.target.value)}
+                        aria-label={`Status for ${c.id}`}
                         className="text-xs border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-700"
                       >
                         {STATUSES.filter((s) => s !== 'All').map((s) => (
@@ -341,7 +348,12 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
 
       {/* Complaint Detail / Edit Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Complaint details for ${selected.id}`}
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -353,7 +365,12 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                 </div>
                 <h3 className="text-lg font-semibold text-slate-900 mt-1">{selected.title}</h3>
               </div>
-              <button onClick={() => setSelected(null)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close complaint details"
+                className="text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -361,16 +378,22 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
             {editing ? (
               <div className="space-y-3 border-t border-slate-200 pt-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Title</label>
+                  <label htmlFor="edit-complaint-title" className="block text-xs font-medium text-slate-600 mb-1">
+                    Title
+                  </label>
                   <input
+                    id="edit-complaint-title"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Description</label>
+                  <label htmlFor="edit-complaint-description" className="block text-xs font-medium text-slate-600 mb-1">
+                    Description
+                  </label>
                   <textarea
+                    id="edit-complaint-description"
                     rows={3}
                     value={editDesc}
                     onChange={(e) => setEditDesc(e.target.value)}
@@ -379,8 +402,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Severity</label>
+                    <label htmlFor="edit-complaint-severity" className="block text-xs font-medium text-slate-600 mb-1">
+                      Severity
+                    </label>
                     <select
+                      id="edit-complaint-severity"
                       value={editSeverity}
                       onChange={(e) => setEditSeverity(e.target.value as Severity)}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -393,8 +419,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">Status</label>
+                    <label htmlFor="edit-complaint-status" className="block text-xs font-medium text-slate-600 mb-1">
+                      Status
+                    </label>
                     <select
+                      id="edit-complaint-status"
                       value={editStatus}
                       onChange={(e) => setEditStatus(e.target.value)}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -494,7 +523,12 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
 
       {/* Add Complaint Modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Submit new civic grievance"
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl p-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
@@ -503,7 +537,12 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                   Automatically analyzed by AI and matched against existing complaint clusters
                 </p>
               </div>
-              <button onClick={() => setShowAdd(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setShowAdd(false)}
+                aria-label="Close new complaint form"
+                className="text-slate-400 hover:text-slate-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -576,8 +615,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
             ) : (
               <form onSubmit={handleCreate} className="mt-4 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Complaint Title *</label>
+                  <label htmlFor="complaint-title" className="block text-xs font-medium text-slate-700 mb-1">
+                    Complaint Title *
+                  </label>
                   <input
+                    id="complaint-title"
                     required
                     minLength={3}
                     value={form.title}
@@ -588,8 +630,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Detailed Description *</label>
+                  <label htmlFor="complaint-description" className="block text-xs font-medium text-slate-700 mb-1">
+                    Detailed Description *
+                  </label>
                   <textarea
+                    id="complaint-description"
                     required
                     minLength={10}
                     rows={3}
@@ -602,8 +647,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                    <label htmlFor="complaint-category" className="block text-xs font-medium text-slate-700 mb-1">
+                      Category
+                    </label>
                     <select
+                      id="complaint-category"
                       value={form.category}
                       onChange={(e) => setForm({ ...form, category: e.target.value })}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -616,8 +664,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Ward / Area</label>
+                    <label htmlFor="complaint-ward" className="block text-xs font-medium text-slate-700 mb-1">
+                      Ward / Area
+                    </label>
                     <select
+                      id="complaint-ward"
                       value={form.ward}
                       onChange={(e) => handleWardChange(e.target.value)}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -633,8 +684,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Latitude</label>
+                    <label htmlFor="complaint-latitude" className="block text-xs font-medium text-slate-700 mb-1">
+                      Latitude
+                    </label>
                     <input
+                      id="complaint-latitude"
                       type="number"
                       step="0.0001"
                       required
@@ -644,8 +698,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Longitude</label>
+                    <label htmlFor="complaint-longitude" className="block text-xs font-medium text-slate-700 mb-1">
+                      Longitude
+                    </label>
                     <input
+                      id="complaint-longitude"
                       type="number"
                       step="0.0001"
                       required
@@ -655,8 +712,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Severity</label>
+                    <label htmlFor="complaint-severity" className="block text-xs font-medium text-slate-700 mb-1">
+                      Severity
+                    </label>
                     <select
+                      id="complaint-severity"
                       value={form.severity}
                       onChange={(e) => setForm({ ...form, severity: e.target.value as Severity })}
                       className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
@@ -669,8 +729,11 @@ export const ComplaintsExplorer: React.FC<ComplaintsExplorerProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Submission Date</label>
+                    <label htmlFor="complaint-submitted-at" className="block text-xs font-medium text-slate-700 mb-1">
+                      Submission Date
+                    </label>
                     <input
+                      id="complaint-submitted-at"
                       type="datetime-local"
                       value={form.submitted_at}
                       onChange={(e) => setForm({ ...form, submitted_at: e.target.value })}

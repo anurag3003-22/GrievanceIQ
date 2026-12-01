@@ -30,11 +30,31 @@ _LAST_USED_MODEL: Optional[str] = None
 
 CATEGORY_INFRA_MAP = {
     "Roads": ("Roadway & Pavement", "Public Works Department (PWD)", "pothole, asphalt, carriageway, resurfacing"),
-    "Water Supply": ("Potable Water Distribution Pipeline", "Water Supply & Jal Board", "pipeline, pressure, valve, contamination"),
-    "Drainage": ("Stormwater & Sewer Drainage Network", "Stormwater & Drainage Engineering", "culvert, silt, waterlogging, backflow"),
-    "Sanitation": ("Solid Waste Collection & Transfer", "Solid Waste Management (SWM)", "garbage, bin, collection, leachate"),
-    "Streetlights": ("Public Street Lighting Grid", "Electrical & Streetlight Division", "LED, pole, feeder, timer, dark"),
-    "Public Infrastructure": ("Civic Public Assets & Amenities", "Municipal Engineering Cell", "footpath, park, boundary, signage"),
+    "Water Supply": (
+        "Potable Water Distribution Pipeline",
+        "Water Supply & Jal Board",
+        "pipeline, pressure, valve, contamination",
+    ),
+    "Drainage": (
+        "Stormwater & Sewer Drainage Network",
+        "Stormwater & Drainage Engineering",
+        "culvert, silt, waterlogging, backflow",
+    ),
+    "Sanitation": (
+        "Solid Waste Collection & Transfer",
+        "Solid Waste Management (SWM)",
+        "garbage, bin, collection, leachate",
+    ),
+    "Streetlights": (
+        "Public Street Lighting Grid",
+        "Electrical & Streetlight Division",
+        "LED, pole, feeder, timer, dark",
+    ),
+    "Public Infrastructure": (
+        "Civic Public Assets & Amenities",
+        "Municipal Engineering Cell",
+        "footpath, park, boundary, signage",
+    ),
 }
 
 
@@ -112,9 +132,7 @@ def get_ai_status(force: bool = False) -> Dict[str, Any]:
         return {
             "ai_enabled": False,
             "model": "deterministic-fallback",
-            "message": (
-                "Demo/Fallback Mode: Set GROQ_API_KEY in .env to enable live Groq LLM analysis."
-            ),
+            "message": ("Demo/Fallback Mode: Set GROQ_API_KEY in .env to enable live Groq LLM analysis."),
         }
 
     now = time.monotonic()
@@ -345,9 +363,7 @@ def analyze_issue_cluster(
     )
 
 
-def _build_fallback_hypotheses(
-    category: str, ward: str, count: int, reopened: int
-) -> List[ProbableCauseHypothesis]:
+def _build_fallback_hypotheses(category: str, ward: str, count: int, reopened: int) -> List[ProbableCauseHypothesis]:
     templates = {
         "Roads": [
             (
@@ -436,9 +452,7 @@ def _build_fallback_hypotheses(
     ]
 
 
-def _build_fallback_actions(
-    category: str, ward: str, dept: str, high_crit: int
-) -> List[PreventiveActionSuggestion]:
+def _build_fallback_actions(category: str, ward: str, dept: str, high_crit: int) -> List[PreventiveActionSuggestion]:
     prio = "Critical" if high_crit >= 4 else "High"
     return [
         PreventiveActionSuggestion(
